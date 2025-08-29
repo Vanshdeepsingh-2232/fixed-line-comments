@@ -20,6 +20,8 @@
         "onCommand:extension.toggleFixedComments",
         "onCommand:extension.addFixedCommentLine",
         "onCommand:extension.removeFixedCommentLine",
+        "onCommand:extension.addUncommentFixedLine",
+        "onCommand:extension.removeUncommentFixedLine",
         "onCommand:extension.clearFixedCommentLines"
     ],
     "main": "./out/extension.js",
@@ -27,19 +29,23 @@
         "commands": [
             {
                 "command": "extension.addFixedCommentLine",
-                "title": "Add to Comments"
-            },
-            {
-                "command": "extension.addUncommentFixedLine",
-                "title": "Add to Uncomments"
+                "title": "Fixed Comment: Add Line"
             },
             {
                 "command": "extension.removeFixedCommentLine",
-                "title": "Remove from Fixed Comments"
+                "title": "Fixed Comment: Remove Line"
+            },
+            {
+                "command": "extension.addUncommentFixedLine",
+                "title": "Fixed Uncomment: Add Line"
             },
             {
                 "command": "extension.removeUncommentFixedLine",
-                "title": "Remove from Fixed Uncomments"
+                "title": "Fixed Uncomment: Remove Line"
+            },
+            {
+                "command": "extension.clearFixedCommentLines",
+                "title": "Fixed Comment: Clear All"
             }
         ],
         "keybindings": [
@@ -75,26 +81,30 @@
             "fixedCommenter.submenu": [
                 {
                     "command": "extension.addFixedCommentLine",
-                    "group": "1_add"
+                    "group": "1_toggle"
                 },
                 {
                     "command": "extension.removeFixedCommentLine",
-                    "group": "1_add"
+                    "group": "1_toggle"
                 },
                 {
                     "command": "extension.addUncommentFixedLine",
-                    "group": "2_remove"
+                    "group": "2_uncomment"
                 },
                 {
                     "command": "extension.removeUncommentFixedLine",
-                    "group": "2_remove"
+                    "group": "2_uncomment"
+                },
+                {
+                    "command": "extension.clearFixedCommentLines",
+                    "group": "3_clear"
                 }
             ]
         },
         "submenus": [
             {
                 "id": "fixedCommenter.submenu",
-                "label": "Fixed Line Commenter"
+                "label": "Fixed Commenter"
             }
         ]
     },
