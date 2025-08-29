@@ -21,10 +21,10 @@ export function activate(context: vscode.ExtensionContext) {
 	// Command: Toggle Fixed Comments 
 	let toggle = vscode.commands.registerCommand('extension.toggleFixedComments', () => {
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
+		if (!editor) {return;}
 
 		const relativePath = getRelativePath(editor);
-		if (!relativePath) return;
+		if (!relativePath) {return;}
 
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
 		const linesByFile: { [key: string]: number[] } = config.get('lines') || {};
@@ -75,10 +75,10 @@ export function activate(context: vscode.ExtensionContext) {
 	// Command: Add Current Line to Comments
 	let addLine = vscode.commands.registerCommand('extension.addFixedCommentLine', () => {
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
+		if (!editor) {return;}
 
 		const relativePath = getRelativePath(editor);
-		if (!relativePath) return;
+		if (!relativePath) {return;}
 
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
@@ -99,10 +99,10 @@ export function activate(context: vscode.ExtensionContext) {
 	// Command: Remove Current Line from Comments
 	let removeComment = vscode.commands.registerCommand('extension.removeFixedCommentLine', () => {
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
+		if (!editor) {return;}
 
 		const relativePath = getRelativePath(editor);
-		if (!relativePath) return;
+		if (!relativePath) {return;}
 
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
@@ -124,10 +124,10 @@ export function activate(context: vscode.ExtensionContext) {
 	// Command: Add Current Line to Uncomments
 	let addUncomment = vscode.commands.registerCommand('extension.addUncommentFixedLine', () => {
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
+		if (!editor) {return;}
 
 		const relativePath = getRelativePath(editor);
-		if (!relativePath) return;
+		if (!relativePath) {return;}
 
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
@@ -148,10 +148,10 @@ export function activate(context: vscode.ExtensionContext) {
 	// Command: Remove Current Line from Uncomments
 	let removeUncomment = vscode.commands.registerCommand('extension.removeUncommentFixedLine', () => {
 		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
+		if (!editor) {return;}
 
 		const relativePath = getRelativePath(editor);
-		if (!relativePath) return;
+		if (!relativePath) {return;}
 
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
