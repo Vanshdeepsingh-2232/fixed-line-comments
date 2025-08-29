@@ -47,11 +47,6 @@
                 "command": "extension.toggleFixedComments",
                 "key": "ctrl+alt+c",
                 "when": "editorTextFocus"
-            },
-            {
-                "command": "extension.uncommentFixedComments",
-                "key": "ctrl+alt+u",
-                "when": "editorTextFocus"
             }
         ],
         "configuration": {
@@ -59,20 +54,14 @@
             "title": "Fixed Commenter Configuration",
             "properties": {
                 "fixedCommenter.lines": {
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    },
-                    "default": [],
-                    "description": "Line numbers (0-based) for fixed comments."
+                    "type": "object",
+                    "default": {},
+                    "description": "An object where keys are file paths and values are arrays of line numbers for fixed comments."
                 },
                 "fixedCommenter.uncommentLines": {
-                    "type": "array",
-                    "items": {
-                        "type": "number"
-                    },
-                    "default": [],
-                    "description": "Line numbers (0-based) for fixed uncomments."
+                    "type": "object",
+                    "default": {},
+                    "description": "An object where keys are file paths and values are arrays of line numbers for fixed uncomments."
                 }
             }
         },

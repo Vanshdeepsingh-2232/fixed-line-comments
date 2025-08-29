@@ -1,6 +1,17 @@
 import * as vscode from 'vscode';
 
 export function activate(context: vscode.ExtensionContext) {
+	// Helper to get relative path
+	function getRelativePath(editor: vscode.TextEditor): string | undefined {
+		const workspaceFolder = vscode.workspace.getWorkspaceFolder(editor.document.uri);
+		if (workspaceFolder) {
+			return vscode.workspace.asRelativePath(editor.document.uri);
+		}
+		// For files outside a workspace, we can use the full path as a key.
+		// This is not ideal for portability, but it's better than nothing.
+		return editor.document.uri.fsPath;
+	}
+
 	// Status bar button
 	const statusBar = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 100);
 	statusBar.text = "$(comment) Toggle Fixed";
@@ -8,21 +19,44 @@ export function activate(context: vscode.ExtensionContext) {
 	statusBar.show();
 
 	// Command: Toggle Fixed Comments 
-	let toggle = vscode.commands.registerCommand('extension.toggleFixedComments', () => { 
-		const editor = vscode.window.activeTextEditor; 
+	let toggle = vscode.commands.registerCommand('extension.toggleFixedComments', () => {
+		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;
 
-		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		const linesToToggle: number[] = config.get('lines') || [];
+		const relativePath = getRelativePath(editor);
+		if (!relativePath) return;
 
-		if (linesToToggle.length === 0) {
-			vscode.window.showInformationMessage("No lines configured. Use 'Add Current Line' to configure.");
+		const config = vscode.workspace.getConfiguration('fixedCommenter');
+		const linesByFile: { [key: string]: number[] } = config.get('lines') || {};
+		const uncommentLinesByFile: { [key: string]: number[] } = config.get('uncommentLines') || {};
+
+		const linesToToggle = linesByFile[relativePath] || [];
+		const linesToUncomment = uncommentLinesByFile[relativePath] || [];
+
+		if (linesToToggle.length === 0 && linesToUncomment.length === 0) {
+			vscode.window.showInformationMessage("No lines configured for this file.");
 			return;
 		}
 
 		editor.edit(editBuilder => {
-			for (let line of linesToToggle) {
-				if (line < editor.document.lineCount) {
+			// Use a set to avoid processing the same line twice
+			const processedLines = new Set<number>();
+
+			// Process uncomment lines first
+			for (const line of linesToUncomment) {
+				if (line < editor.document.lineCount && !processedLines.has(line)) {
+					const lineText = editor.document.lineAt(line).text;
+					if (lineText.trim().startsWith('//')) {
+						const uncommented = lineText.replace(/^(\s*)\/\//, '$1');
+						editBuilder.replace(editor.document.lineAt(line).range, uncommented);
+					}
+					processedLines.add(line);
+				}
+			}
+
+			// Process toggle lines
+			for (const line of linesToToggle) {
+				if (line < editor.document.lineCount && !processedLines.has(line)) {
 					const lineText = editor.document.lineAt(line).text;
 					const lineRange = editor.document.lineAt(line).range;
 
@@ -32,6 +66,7 @@ export function activate(context: vscode.ExtensionContext) {
 					} else {
 						editBuilder.insert(lineRange.start, '//');
 					}
+					processedLines.add(line);
 				}
 			}
 		});
@@ -42,16 +77,22 @@ export function activate(context: vscode.ExtensionContext) {
 		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;
 
+		const relativePath = getRelativePath(editor);
+		if (!relativePath) return;
+
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		let lines: number[] = config.get('lines') || [];
+		let linesByFile: { [key: string]: number[] } = config.get('lines') || {};
+		let lines = linesByFile[relativePath] || [];
 
 		if (!lines.includes(currentLine)) {
 			lines.push(currentLine);
-			config.update('lines', lines, vscode.ConfigurationTarget.Workspace);
-			vscode.window.showInformationMessage(`Added line ${currentLine + 1} to fixed comments.`);
+			lines.sort((a, b) => a - b); // Keep it sorted
+			linesByFile[relativePath] = lines;
+			config.update('lines', linesByFile, vscode.ConfigurationTarget.Workspace);
+			vscode.window.showInformationMessage(`Added line ${currentLine + 1} to fixed comments for this file.`);
 		} else {
-			vscode.window.showInformationMessage(`Line ${currentLine + 1} already exists in fixed comments.`);
+			vscode.window.showInformationMessage(`Line ${currentLine + 1} already exists in fixed comments for this file.`);
 		}
 	});
 
@@ -60,16 +101,23 @@ export function activate(context: vscode.ExtensionContext) {
 		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;
 
+		const relativePath = getRelativePath(editor);
+		if (!relativePath) return;
+
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		let lines: number[] = config.get('lines') || [];
+		let linesByFile: { [key: string]: number[] } = config.get('lines') || {};
+		let lines = linesByFile[relativePath] || [];
 
 		if (lines.includes(currentLine)) {
-			lines = lines.filter(l => l !== currentLine);
-			config.update('lines', lines, vscode.ConfigurationTarget.Workspace);
-			vscode.window.showInformationMessage(`Removed line ${currentLine + 1} from fixed comments.`);
+			linesByFile[relativePath] = lines.filter(l => l !== currentLine);
+			if (linesByFile[relativePath].length === 0) {
+				delete linesByFile[relativePath];
+			}
+			config.update('lines', linesByFile, vscode.ConfigurationTarget.Workspace);
+			vscode.window.showInformationMessage(`Removed line ${currentLine + 1} from fixed comments for this file.`);
 		} else {
-			vscode.window.showInformationMessage(`Line ${currentLine + 1} is not in fixed comments.`);
+			vscode.window.showInformationMessage(`Line ${currentLine + 1} is not in fixed comments for this file.`);
 		}
 	});
 
@@ -78,16 +126,22 @@ export function activate(context: vscode.ExtensionContext) {
 		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;
 
+		const relativePath = getRelativePath(editor);
+		if (!relativePath) return;
+
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		let lines: number[] = config.get('uncommentLines') || [];
+		let linesByFile: { [key: string]: number[] } = config.get('uncommentLines') || {};
+		let lines = linesByFile[relativePath] || [];
 
 		if (!lines.includes(currentLine)) {
 			lines.push(currentLine);
-			config.update('uncommentLines', lines, vscode.ConfigurationTarget.Workspace);
-			vscode.window.showInformationMessage(`Added line ${currentLine + 1} to fixed uncomments.`);
+			lines.sort((a, b) => a - b);
+			linesByFile[relativePath] = lines;
+			config.update('uncommentLines', linesByFile, vscode.ConfigurationTarget.Workspace);
+			vscode.window.showInformationMessage(`Added line ${currentLine + 1} to fixed uncomments for this file.`);
 		} else {
-			vscode.window.showInformationMessage(`Line ${currentLine + 1} already exists in fixed uncomments.`);
+			vscode.window.showInformationMessage(`Line ${currentLine + 1} already exists in fixed uncomments for this file.`);
 		}
 	});
 
@@ -96,95 +150,33 @@ export function activate(context: vscode.ExtensionContext) {
 		const editor = vscode.window.activeTextEditor;
 		if (!editor) return;
 
+		const relativePath = getRelativePath(editor);
+		if (!relativePath) return;
+
 		const currentLine = editor.selection.active.line;
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		let lines: number[] = config.get('uncommentLines') || [];
+		let linesByFile: { [key: string]: number[] } = config.get('uncommentLines') || {};
+		let lines = linesByFile[relativePath] || [];
 
 		if (lines.includes(currentLine)) {
-			lines = lines.filter(l => l !== currentLine);
-			config.update('uncommentLines', lines, vscode.ConfigurationTarget.Workspace);
-			vscode.window.showInformationMessage(`Removed line ${currentLine + 1} from fixed uncomments.`);
-		} else {
-			vscode.window.showInformationMessage(`Line ${currentLine + 1} is not in fixed uncomments.`);
-		}
-	});
-
-	// Command: Uncomment Fixed Comments
-	let uncomment = vscode.commands.registerCommand('extension.uncommentFixedComments', () => {
-		const editor = vscode.window.activeTextEditor;
-		if (!editor) return;
-
-		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		const linesToToggle: number[] = config.get('uncommentLines') || [];
-
-		if (linesToToggle.length === 0) {
-			vscode.window.showInformationMessage("No lines configured for uncommenting. Use 'Add to Uncomments' to configure.");
-			return;
-		}
-
-		editor.edit(editBuilder => {
-			for (let line of linesToToggle) {
-				if (line < editor.document.lineCount) {
-					const lineText = editor.document.lineAt(line).text;
-					const lineRange = editor.document.lineAt(line).range;
-
-					if (lineText.trim().startsWith('//')) {
-						// Always uncomment
-						const uncommented = lineText.replace(/^(\s*)\/\//, '$1');
-						editBuilder.replace(lineRange, uncommented);
-					}
-				}
+			linesByFile[relativePath] = lines.filter(l => l !== currentLine);
+			if (linesByFile[relativePath].length === 0) {
+				delete linesByFile[relativePath];
 			}
-		});
+			config.update('uncommentLines', linesByFile, vscode.ConfigurationTarget.Workspace);
+			vscode.window.showInformationMessage(`Removed line ${currentLine + 1} from fixed uncomments for this file.`);
+		} else {
+			vscode.window.showInformationMessage(`Line ${currentLine + 1} is not in fixed uncomments for this file.`);
+		}
 	});
 
 	// Command: Clear All Lines
 	let clearLines = vscode.commands.registerCommand('extension.clearFixedCommentLines', () => {
 		const config = vscode.workspace.getConfiguration('fixedCommenter');
-		config.update('lines', [], vscode.ConfigurationTarget.Workspace);
-		config.update('uncommentLines', [], vscode.ConfigurationTarget.Workspace);
-		vscode.window.showInformationMessage("Cleared all fixed comment & uncomment lines.");
+		config.update('lines', {}, vscode.ConfigurationTarget.Workspace);
+		config.update('uncommentLines', {}, vscode.ConfigurationTarget.Workspace);
+		vscode.window.showInformationMessage("Cleared all fixed comment & uncomment lines for the entire workspace.");
 	});
-
-	// Code Action Provider (Quick Fix menu when hovering line numbers)
-	class FixedCommentCodeActionProvider implements vscode.CodeActionProvider {
-		provideCodeActions(
-			document: vscode.TextDocument,
-			range: vscode.Range | vscode.Selection
-		): vscode.ProviderResult<(vscode.CodeAction | vscode.Command)[]> {
-			const currentLine = range.start.line;
-
-			const config = vscode.workspace.getConfiguration('fixedCommenter');
-			const commentLines: number[] = config.get('lines') || [];
-			const uncommentLines: number[] = config.get('uncommentLines') || [];
-
-			const actions: vscode.CodeAction[] = [];
-
-			// --- For Comments
-			if (commentLines.includes(currentLine)) {
-				const remove = new vscode.CodeAction("➖ Remove from Fixed Comments", vscode.CodeActionKind.QuickFix);
-				remove.command = { command: "extension.removeFixedCommentLine", title: "Remove from Fixed Comments" };
-				actions.push(remove);
-			} else {
-				const add = new vscode.CodeAction("➕ Add to Comments", vscode.CodeActionKind.QuickFix);
-				add.command = { command: "extension.addFixedCommentLine", title: "Add to Comments" };
-				actions.push(add);
-			}
-
-			// --- For Uncomments
-			if (uncommentLines.includes(currentLine)) {
-				const remove = new vscode.CodeAction("➖ Remove from Fixed Uncomments", vscode.CodeActionKind.QuickFix);
-				remove.command = { command: "extension.removeUncommentFixedLine", title: "Remove from Fixed Uncomments" };
-				actions.push(remove);
-			} else {
-				const add = new vscode.CodeAction("➕ Add to Uncomments", vscode.CodeActionKind.QuickFix);
-				add.command = { command: "extension.addUncommentFixedLine", title: "Add to Uncomments" };
-				actions.push(add);
-			}
-
-			return actions;
-		}
-	}
 
 	// Register all disposables
 	context.subscriptions.push(
@@ -194,16 +186,7 @@ export function activate(context: vscode.ExtensionContext) {
 		addUncomment,
 		removeUncomment,
 		clearLines,
-		uncomment,
 		statusBar
-	);
-
-	context.subscriptions.push(
-		vscode.languages.registerCodeActionsProvider(
-			{ scheme: "file" },
-			new FixedCommentCodeActionProvider(),
-			{ providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }
-		)
 	);
 }
 
