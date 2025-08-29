@@ -1,0 +1,131 @@
+{
+    "name": "line-commenter",
+    "displayName": "line-commenter",
+    "description": "It comments specified lines in your code if you want like we do in production or local. !cheers Coders!",
+    "version": "0.0.1",
+    "publisher": "your-publisher-name",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/your-github-username/line-commenter.git"
+    },
+    "homepage": "https://github.com/your-github-username/line-commenter#readme",
+    "engines": {
+        "vscode": "^1.103.0"
+    },
+    "categories": [
+        "Other"
+    ],
+    "activationEvents": [
+        "onCommand:extension.toggleFixedComments",
+        "onCommand:extension.addFixedCommentLine",
+        "onCommand:extension.removeFixedCommentLine",
+        "onCommand:extension.clearFixedCommentLines"
+    ],
+    "main": "./out/extension.js",
+    "contributes": {
+        "commands": [
+            {
+                "command": "extension.addFixedCommentLine",
+                "title": "Add to Comments"
+            },
+            {
+                "command": "extension.addUncommentFixedLine",
+                "title": "Add to Uncomments"
+            },
+            {
+                "command": "extension.removeFixedCommentLine",
+                "title": "Remove from Fixed Comments"
+            },
+            {
+                "command": "extension.removeUncommentFixedLine",
+                "title": "Remove from Fixed Uncomments"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "extension.toggleFixedComments",
+                "key": "ctrl+alt+c",
+                "when": "editorTextFocus"
+            },
+            {
+                "command": "extension.uncommentFixedComments",
+                "key": "ctrl+alt+u",
+                "when": "editorTextFocus"
+            }
+        ],
+        "configuration": {
+            "type": "object",
+            "title": "Fixed Commenter Configuration",
+            "properties": {
+                "fixedCommenter.lines": {
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    },
+                    "default": [],
+                    "description": "Line numbers (0-based) for fixed comments."
+                },
+                "fixedCommenter.uncommentLines": {
+                    "type": "array",
+                    "items": {
+                        "type": "number"
+                    },
+                    "default": [],
+                    "description": "Line numbers (0-based) for fixed uncomments."
+                }
+            }
+        },
+        "menus": {
+            "editor/context": [
+                {
+                    "submenu": "fixedCommenter.submenu",
+                    "group": "navigation"
+                }
+            ],
+            "fixedCommenter.submenu": [
+                {
+                    "command": "extension.addFixedCommentLine",
+                    "group": "1_add"
+                },
+                {
+                    "command": "extension.removeFixedCommentLine",
+                    "group": "1_add"
+                },
+                {
+                    "command": "extension.addUncommentFixedLine",
+                    "group": "2_remove"
+                },
+                {
+                    "command": "extension.removeUncommentFixedLine",
+                    "group": "2_remove"
+                }
+            ]
+        },
+        "submenus": [
+            {
+                "id": "fixedCommenter.submenu",
+                "label": "Fixed Line Commenter"
+            }
+        ]
+    },
+    "scripts": {
+        "vscode:prepublish": "npm run compile",
+        "compile": "tsc -p ./",
+        "watch": "tsc -watch -p ./",
+        "pretest": "npm run compile && npm run lint",
+        "lint": "eslint src",
+        "test": "vscode-test"
+    },
+    "devDependencies": {
+        "@types/vscode": "^1.103.0",
+        "@types/mocha": "^10.0.10",
+        "@types/node": "22.x",
+        "@typescript-eslint/eslint-plugin": "^8.39.0",
+        "@typescript-eslint/parser": "^8.39.0",
+        "eslint": "^9.32.0",
+        "typescript": "^5.9.2",
+        "@vscode/test-cli": "^0.0.11",
+        "@vscode/test-electron": "^2.5.2"
+    }
+}
