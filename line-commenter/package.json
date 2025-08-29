@@ -3,7 +3,7 @@
     "displayName": "line-commenter",
     "description": "It comments specified lines in your code if you want like we do in production or local. !cheers Coders!",
     "version": "0.0.1",
-    "publisher": "your-publisher-name",
+    "publisher": "deepstack",
     "license": "MIT",
     "repository": {
         "type": "git",
